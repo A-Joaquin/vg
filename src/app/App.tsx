@@ -209,8 +209,8 @@ function AdminSidebar({ screen, setScreen, onChangeModule }: {
             <Stethoscope size={16} className="text-white" />
           </div>
           <div>
-            <p className="text-white font-bold text-sm leading-none">VG Clínico</p>
-            <p className="text-white/50 text-[10px] mt-0.5">VG Equip Med · Bolivia</p>
+            <p className="text-white font-bold text-sm leading-none">Clínico</p>
+            <p className="text-white/50 text-[10px] mt-0.5">Empresa · Bolivia</p>
           </div>
         </div>
       </div>
@@ -1104,7 +1104,7 @@ function MobileFrame({ children, title, onBack, isOnline, showOnlineStatus = tru
           </button>
           <div className="flex-1">
             <p className="text-white font-bold text-base leading-tight">{title}</p>
-            <p className="text-white/50 text-[10px]">VG Clínico · VG Equip Med</p>
+            <p className="text-white/50 text-[10px]">Clínico · Empresa</p>
           </div>
           <div className="w-8 h-8 rounded-full bg-accent flex items-center justify-center">
             <Stethoscope size={14} className="text-white" />
@@ -1421,7 +1421,7 @@ function TecnicoApp({ onChangeModule }: { onChangeModule: (m: string) => void })
 
   return (
     <MobileFrame
-      title={titles[screen] ?? "VG Clínico"}
+      title={titles[screen] ?? "Clínico"}
       onBack={screen === "servicios" ? () => onChangeModule("selector") : () => setScreen("servicios")}
       isOnline={isOnline}
     >
@@ -1544,7 +1544,7 @@ function ClienteQRApp({ onChangeModule }: { onChangeModule: (m: string) => void 
               <p className="text-2xl font-bold text-accent mt-1 font-mono">TK-0894</p>
             </Card>
             <div className="w-full bg-muted rounded-2xl p-4 text-sm text-muted-foreground leading-relaxed">
-              <span className="font-semibold text-foreground">VG Equip Med</span> fue notificado y asignará un técnico especializado. Recibirá seguimiento de su solicitud.
+              <span className="font-semibold text-foreground">La empresa</span> fue notificada y asignará un técnico especializado. Recibirá seguimiento de su solicitud.
             </div>
             <p className="text-xs text-muted-foreground">Tiempo estimado de respuesta: <span className="font-semibold text-foreground">2–4 horas hábiles</span></p>
             <button
@@ -1599,8 +1599,8 @@ function ModuleSelector({ onSelect }: { onSelect: (m: string) => void }) {
             <Stethoscope size={22} className="text-white" />
           </div>
           <div className="text-left">
-            <p className="text-xl font-bold" style={{ color: "#1F3864" }}>VG Clínico</p>
-            <p className="text-xs text-muted-foreground">VG Equip Med · Bolivia</p>
+            <p className="text-xl font-bold" style={{ color: "#1F3864" }}>Sistema Clínico</p>
+            <p className="text-xs text-muted-foreground">Empresa · Bolivia</p>
           </div>
         </div>
         <h1 className="text-2xl font-bold text-foreground">Seleccionar módulo</h1>
@@ -1648,7 +1648,7 @@ function ModuleSelector({ onSelect }: { onSelect: (m: string) => void }) {
         <p className="text-xs text-muted-foreground">
           Representamos: Mindray · DrGem · Digiray · Codonics · Simad
         </p>
-        <p className="text-xs text-muted-foreground mt-1">© 2026 VG Equip Med S.R.L. · Cochabamba, Bolivia</p>
+        <p className="text-xs text-muted-foreground mt-1">© 2026 Empresa · Cochabamba, Bolivia</p>
       </div>
     </div>
   );
