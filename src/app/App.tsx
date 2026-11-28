@@ -12,101 +12,148 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer
 } from "recharts";
 
-// ─── Data ──────────────────────────────────────────────────────────────────────
+// ─── Fechas: todo se calcula desde hoy, así el prototipo nunca se ve desactualizado ───
 
-const MONTHLY_DATA = [
-  { mes: "Ene", preventivos: 12, correctivos: 6 },
-  { mes: "Feb", preventivos: 15, correctivos: 9 },
-  { mes: "Mar", preventivos: 14, correctivos: 7 },
-  { mes: "Abr", preventivos: 18, correctivos: 10 },
-  { mes: "May", preventivos: 20, correctivos: 12 },
-  { mes: "Jun", preventivos: 17, correctivos: 9 },
-  { mes: "Jul", preventivos: 19, correctivos: 10 },
-  { mes: "Ago", preventivos: 22, correctivos: 13 },
-];
+const HOY = new Date(); HOY.setHours(0, 0, 0, 0);
+const ANIO = HOY.getFullYear();
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const MESES_C = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const DIAS_C = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+const DIAS_L = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+function dias(n: number) { const d = new Date(HOY); d.setDate(d.getDate() + n); return d; }
+const dd = (n: number) => String(n).padStart(2, "0");
+const fNum = (d: Date) => `${dd(d.getDate())}/${dd(d.getMonth() + 1)}/${d.getFullYear()}`;
+const fCorta = (d: Date) => `${d.getDate()} ${MESES_C[d.getMonth()]} ${d.getFullYear()}`;
+const fLarga = (d: Date) => `${cap(DIAS_L[d.getDay()])}, ${d.getDate()} de ${MESES[d.getMonth()]} de ${d.getFullYear()}`;
+// Semana laboral visible: la actual, o la siguiente si hoy es fin de semana
+const LUNES = dias(HOY.getDay() === 0 ? 1 : HOY.getDay() === 6 ? 2 : 1 - HOY.getDay());
+const SEMANA = [0, 1, 2, 3, 4].map(i => { const d = new Date(LUNES); d.setDate(d.getDate() + i); return d; });
+const RANGO_SEMANA = SEMANA[0].getMonth() === SEMANA[4].getMonth()
+  ? `del ${SEMANA[0].getDate()} al ${SEMANA[4].getDate()} de ${MESES[SEMANA[4].getMonth()]}, ${SEMANA[4].getFullYear()}`
+  : `del ${SEMANA[0].getDate()} de ${MESES[SEMANA[0].getMonth()]} al ${SEMANA[4].getDate()} de ${MESES[SEMANA[4].getMonth()]}, ${SEMANA[4].getFullYear()}`;
+const etiquetaDia = (d: Date) => `${DIAS_C[d.getDay()]} ${d.getDate()}`;
+
+// Equipo de ejemplo principal (Ecógrafo DC-70): garantía de un año que vence en 18 días
+const VENCE_DC70 = 18;
+const INSTALACION_DC70 = dias(VENCE_DC70 - 365);
+const CAMBIO_SONDA = dias(-105);
+const ULTIMA_REVISION = dias(-17);
+
+// ─── Datos de ejemplo (clientes ficticios) ────────────────────────────────────
+
+const MONTHLY_DATA = [12, 15, 14, 18, 20, 17, 19, 22].map((p, i) => {
+  const d = new Date(HOY.getFullYear(), HOY.getMonth() - 7 + i, 1);
+  return { mes: cap(MESES_C[d.getMonth()]), preventivos: p, correctivos: [6, 9, 7, 10, 12, 9, 10, 13][i] };
+});
 
 const WEEK_EVENTS = [
-  { dia: "Lun 18", items: [
-    { hora: "09:00", nombre: "Mindray DC-70", cliente: "H. Obrero", color: "#1F3864", tipo: "Prev" },
-    { hora: "14:00", nombre: "Codonics SL10", cliente: "H. Obrero", color: "#0E7C7B", tipo: "Corr" },
+  { dia: etiquetaDia(SEMANA[0]), items: [
+    { hora: "09:00", nombre: "Mindray DC-70", cliente: "H. Central", color: "#1F3864", tipo: "Prev" },
+    { hora: "14:00", nombre: "Codonics SL10", cliente: "H. Central", color: "#0E7C7B", tipo: "Corr" },
   ]},
-  { dia: "Mar 19", items: [
-    { hora: "10:30", nombre: "DrGem G-50", cliente: "H. del Norte", color: "#1F3864", tipo: "Prev" },
+  { dia: etiquetaDia(SEMANA[1]), items: [
+    { hora: "10:30", nombre: "DrGem G-50", cliente: "C. del Valle", color: "#1F3864", tipo: "Prev" },
   ]},
-  { dia: "Mié 20", items: [
-    { hora: "08:00", nombre: "Mindray Z60", cliente: "M. Infantil", color: "#F59E0B", tipo: "Cal" },
-    { hora: "11:00", nombre: "Digiray Mammo", cliente: "Los Olivos", color: "#1F3864", tipo: "Prev" },
-    { hora: "15:30", nombre: "Mindray MX-700", cliente: "H. Viedma", color: "#0E7C7B", tipo: "Corr" },
+  { dia: etiquetaDia(SEMANA[2]), items: [
+    { hora: "08:00", nombre: "Mindray Z60", cliente: "H. Materno", color: "#F59E0B", tipo: "Cal" },
+    { hora: "11:00", nombre: "Digiray Mammo", cliente: "Clínica Norte", color: "#1F3864", tipo: "Prev" },
+    { hora: "15:30", nombre: "Mindray MX-700", cliente: "H. General", color: "#0E7C7B", tipo: "Corr" },
   ]},
-  { dia: "Jue 21", items: [
-    { hora: "09:30", nombre: "DrGem C100", cliente: "H. Bolivia", color: "#1F3864", tipo: "Prev" },
+  { dia: etiquetaDia(SEMANA[3]), items: [
+    { hora: "09:30", nombre: "DrGem C100", cliente: "C. Sur", color: "#1F3864", tipo: "Prev" },
   ]},
-  { dia: "Vie 22", items: [
+  { dia: etiquetaDia(SEMANA[4]), items: [
     { hora: "10:00", nombre: "Mindray DC-70", cliente: "H. Regional", color: "#F59E0B", tipo: "Cal" },
-    { hora: "13:00", nombre: "Simad BIS", cliente: "H. Potosí", color: "#1F3864", tipo: "Prev" },
+    { hora: "13:00", nombre: "Simad BIS", cliente: "C. M. Andino", color: "#1F3864", tipo: "Prev" },
   ]},
 ];
 
 const VENCIMIENTOS = [
-  { equipo: "Ecógrafo Mindray DC-70", cliente: "Hospital Obrero", fecha: "15/09/2026", estado: "amarillo", sucursal: "Cbba" },
-  { equipo: "Rayos X DrGem G-50", cliente: "H. del Norte", fecha: "08/09/2026", estado: "rojo", sucursal: "SC" },
-  { equipo: "Monitor Mindray MX-700", cliente: "Materno Infantil", fecha: "30/09/2026", estado: "verde", sucursal: "LP" },
-  { equipo: "Mamógrafo Digiray Mammo", cliente: "Clínica Los Olivos", fecha: "22/08/2026", estado: "rojo", sucursal: "Cbba" },
-  { equipo: "Impresor Codonics SL10", cliente: "Hospital Obrero", fecha: "05/10/2026", estado: "verde", sucursal: "Cbba" },
+  { equipo: "Ecógrafo Mindray DC-70", cliente: "Hospital Central", fecha: fNum(dias(VENCE_DC70)), estado: "amarillo", sucursal: "Cbba" },
+  { equipo: "Rayos X DrGem G-50", cliente: "Clínica del Valle", fecha: fNum(dias(-5)), estado: "rojo", sucursal: "SC" },
+  { equipo: "Monitor Mindray MX-700", cliente: "Hospital Materno", fecha: fNum(dias(33)), estado: "verde", sucursal: "LP" },
+  { equipo: "Mamógrafo Digiray Mammo", cliente: "Clínica Norte", fecha: fNum(dias(-12)), estado: "rojo", sucursal: "Cbba" },
+  { equipo: "Impresor Codonics SL10", cliente: "Hospital Central", fecha: fNum(dias(48)), estado: "verde", sucursal: "Cbba" },
 ];
 
 const GARANTIAS = [
-  { equipo: "Ecógrafo Mindray DC-70", serie: "MND-2023-001", cliente: "Hospital Obrero", sucursal: "Cochabamba", cobertura: "Garantía fabricante", vencimiento: "15/09/2026", estado: "amarillo" },
-  { equipo: "Rayos X DrGem G-50", serie: "DRG-2024-007", cliente: "Hospital del Norte", sucursal: "Santa Cruz", cobertura: "Contrato anual", vencimiento: "08/09/2026", estado: "rojo" },
-  { equipo: "Monitor Mindray MX-700", serie: "MNX-2024-012", cliente: "Materno Infantil", sucursal: "La Paz", cobertura: "Garantía extendida", vencimiento: "30/12/2026", estado: "verde" },
-  { equipo: "Mamógrafo Digiray Mammo", serie: "DIG-2023-003", cliente: "Clínica Los Olivos", sucursal: "Cochabamba", cobertura: "Contrato bianual", vencimiento: "22/08/2026", estado: "rojo" },
-  { equipo: "Impresor Codonics SL10", serie: "COD-2025-002", cliente: "Hospital Obrero", sucursal: "Cochabamba", cobertura: "Garantía fabricante", vencimiento: "05/10/2026", estado: "verde" },
-  { equipo: "Ultrasonido Mindray Z60", serie: "MND-2024-015", cliente: "H. Regional Oruro", sucursal: "Oruro", cobertura: "Contrato anual", vencimiento: "15/11/2026", estado: "verde" },
-  { equipo: "Arco C DrGem C100", serie: "DRG-2024-021", cliente: "Hospital Bolivia", sucursal: "La Paz", cobertura: "Garantía fabricante", vencimiento: "20/09/2026", estado: "amarillo" },
+  { equipo: "Ecógrafo Mindray DC-70", serie: "MND-2023-001", cliente: "Hospital Central", sucursal: "Cochabamba", cobertura: "Garantía fabricante", vencimiento: fNum(dias(VENCE_DC70)), estado: "amarillo" },
+  { equipo: "Rayos X DrGem G-50", serie: "DRG-2024-007", cliente: "Clínica del Valle", sucursal: "Santa Cruz", cobertura: "Contrato anual", vencimiento: fNum(dias(-5)), estado: "rojo" },
+  { equipo: "Monitor Mindray MX-700", serie: "MNX-2024-012", cliente: "Hospital Materno", sucursal: "La Paz", cobertura: "Garantía extendida", vencimiento: fNum(dias(95)), estado: "verde" },
+  { equipo: "Mamógrafo Digiray Mammo", serie: "DIG-2023-003", cliente: "Clínica Norte", sucursal: "Cochabamba", cobertura: "Contrato bianual", vencimiento: fNum(dias(-12)), estado: "rojo" },
+  { equipo: "Impresor Codonics SL10", serie: "COD-2025-002", cliente: "Hospital Central", sucursal: "Cochabamba", cobertura: "Garantía fabricante", vencimiento: fNum(dias(48)), estado: "verde" },
+  { equipo: "Ultrasonido Mindray Z60", serie: "MND-2024-015", cliente: "Hospital Regional", sucursal: "Oruro", cobertura: "Contrato anual", vencimiento: fNum(dias(140)), estado: "verde" },
+  { equipo: "Arco C DrGem C100", serie: "DRG-2024-021", cliente: "Clínica Sur", sucursal: "La Paz", cobertura: "Garantía fabricante", vencimiento: fNum(dias(25)), estado: "amarillo" },
 ];
 
 const KANBAN: Record<string, any[]> = {
   nuevo: [
-    { id: "TK-0892", equipo: "Ecógrafo Mindray DC-70", serie: "MND-2023-001", cliente: "Hospital Obrero", prioridad: "alta", tecnico: null, tiempo: "2h", descripcion: "Sonda lineal no detectada al iniciar el sistema", sucursal: "Cochabamba" },
-    { id: "TK-0893", equipo: "Monitor Mindray MX-700", serie: "MNX-2024-012", cliente: "Materno Infantil", prioridad: "media", tecnico: null, tiempo: "1h", descripcion: "Alarma de batería interna se activa constantemente", sucursal: "La Paz" },
+    { id: "TK-0892", equipo: "Ecógrafo Mindray DC-70", serie: "MND-2023-001", cliente: "Hospital Central", prioridad: "alta", tecnico: null, tiempo: "2h", descripcion: "Sonda lineal no detectada al iniciar el sistema", sucursal: "Cochabamba" },
+    { id: "TK-0893", equipo: "Monitor Mindray MX-700", serie: "MNX-2024-012", cliente: "Hospital Materno", prioridad: "media", tecnico: null, tiempo: "1h", descripcion: "Alarma de batería interna se activa constantemente", sucursal: "La Paz" },
   ],
   asignado: [
-    { id: "TK-0889", equipo: "Rayos X DrGem G-50", serie: "DRG-2024-007", cliente: "Hospital del Norte", prioridad: "alta", tecnico: "Carlos Mamani", tiempo: "5h", descripcion: "Falla en generador de alto voltaje — equipo fuera de servicio", sucursal: "Santa Cruz" },
-    { id: "TK-0890", equipo: "Mamógrafo Digiray", serie: "DIG-2023-003", cliente: "Clínica Los Olivos", prioridad: "media", tecnico: "María Quispe", tiempo: "3h", descripcion: "Calibración de dosis de radiación necesaria", sucursal: "Cochabamba" },
+    { id: "TK-0889", equipo: "Rayos X DrGem G-50", serie: "DRG-2024-007", cliente: "Clínica del Valle", prioridad: "alta", tecnico: "Carlos Mamani", tiempo: "5h", descripcion: "Falla en generador de alto voltaje — equipo fuera de servicio", sucursal: "Santa Cruz" },
+    { id: "TK-0890", equipo: "Mamógrafo Digiray", serie: "DIG-2023-003", cliente: "Clínica Norte", prioridad: "media", tecnico: "María Quispe", tiempo: "3h", descripcion: "Calibración de dosis de radiación necesaria", sucursal: "Cochabamba" },
   ],
   en_proceso: [
-    { id: "TK-0885", equipo: "Ultrasonido Mindray Z60", serie: "MND-2024-015", cliente: "Hospital Obrero", prioridad: "baja", tecnico: "Roberto Chávez", tiempo: "8h", descripcion: "Actualización de firmware a versión 3.2.1", sucursal: "Cochabamba" },
+    { id: "TK-0885", equipo: "Ultrasonido Mindray Z60", serie: "MND-2024-015", cliente: "Hospital Central", prioridad: "baja", tecnico: "Roberto Chávez", tiempo: "8h", descripcion: "Actualización de firmware a versión 3.2.1", sucursal: "Cochabamba" },
   ],
   completado: [
-    { id: "TK-0881", equipo: "Impresor Codonics SL10", serie: "COD-2025-002", cliente: "Hospital Obrero", prioridad: "media", tecnico: "Ana Flores", tiempo: "24h", descripcion: "Reemplazo de cabezal de impresión — daño mecánico", sucursal: "Cochabamba" },
-    { id: "TK-0879", equipo: "Monitor Mindray MX-700", serie: "MNX-2024-012", cliente: "Clínica Los Olivos", prioridad: "baja", tecnico: "Carlos Mamani", tiempo: "32h", descripcion: "Mantenimiento preventivo semestral completado", sucursal: "Cochabamba" },
+    { id: "TK-0881", equipo: "Impresor Codonics SL10", serie: "COD-2025-002", cliente: "Hospital Central", prioridad: "media", tecnico: "Ana Flores", tiempo: "24h", descripcion: "Reemplazo de cabezal de impresión — daño mecánico", sucursal: "Cochabamba" },
+    { id: "TK-0879", equipo: "Monitor Mindray MX-700", serie: "MNX-2024-012", cliente: "Clínica Norte", prioridad: "baja", tecnico: "Carlos Mamani", tiempo: "32h", descripcion: "Mantenimiento preventivo semestral completado", sucursal: "Cochabamba" },
   ],
 };
 
 const TECH_SERVICES = [
-  { id: "SV-0445", equipo: "Ecógrafo Mindray DC-70", serie: "MND-2023-001", cliente: "Hospital Obrero", direccion: "Av. Aniceto Arce #701, Cochabamba", hora: "09:00", tipo: "Preventivo", estado: "completado" },
-  { id: "SV-0446", equipo: "Rayos X DrGem G-50", serie: "DRG-2024-007", cliente: "Clínica Los Olivos", direccion: "Calle Sucre #234, Cochabamba", hora: "11:30", tipo: "Correctivo", estado: "en_camino" },
-  { id: "SV-0447", equipo: "Monitor Mindray MX-700", serie: "MNX-2024-012", cliente: "Hospital Viedma", direccion: "Av. Aniceto Padilla s/n, Cochabamba", hora: "14:00", tipo: "Calibración", estado: "pendiente" },
+  { id: "SV-0445", equipo: "Ecógrafo Mindray DC-70", serie: "MND-2023-001", cliente: "Hospital Central", direccion: "Av. Principal #701, Cochabamba", hora: "09:00", tipo: "Preventivo", estado: "completado" },
+  { id: "SV-0446", equipo: "Rayos X DrGem G-50", serie: "DRG-2024-007", cliente: "Clínica Norte", direccion: "Calle Sucre #234, Cochabamba", hora: "11:30", tipo: "Correctivo", estado: "en_camino" },
+  { id: "SV-0447", equipo: "Monitor Mindray MX-700", serie: "MNX-2024-012", cliente: "Hospital General", direccion: "Av. Los Pinos s/n, Cochabamba", hora: "14:00", tipo: "Calibración", estado: "pendiente" },
 ];
 
-const CAL_EVENTS: Record<number, { color: string; label: string }[]> = {
-  3:  [{ color: "#1F3864", label: "Prev · H. Obrero" }],
-  5:  [{ color: "#0E7C7B", label: "Corr · H. Norte" }, { color: "#1F3864", label: "Prev · Los Olivos" }],
-  10: [{ color: "#F59E0B", label: "Cal · M. Infantil" }],
-  12: [{ color: "#1F3864", label: "Prev · H. Viedma" }],
-  15: [{ color: "#EF4444", label: "VENC · H. Obrero" }, { color: "#0E7C7B", label: "Corr · H. Bolivia" }],
-  18: [{ color: "#1F3864", label: "Prev · H. Obrero" }, { color: "#0E7C7B", label: "Corr · Los Olivos" }],
-  20: [{ color: "#F59E0B", label: "Cal · H. Regional" }],
-  22: [{ color: "#EF4444", label: "VENC · Los Olivos" }],
-  25: [{ color: "#1F3864", label: "Prev · H. Norte" }],
-  28: [{ color: "#0E7C7B", label: "Corr · M. Infantil" }],
-};
+type CalEv = { color: string; label: string };
+const PREV = "#1F3864", CORR = "#0E7C7B", CALIB = "#F59E0B", VENC = "#EF4444";
+// Eventos ubicados en días relativos a hoy; el calendario muestra los del mes actual
+const EVENTOS_REL: [number, CalEv[]][] = [
+  [-20, [{ color: PREV, label: "Prev · H. Central" }]],
+  [-16, [{ color: CORR, label: "Corr · C. del Valle" }, { color: PREV, label: "Prev · Clínica Norte" }]],
+  [-12, [{ color: VENC, label: "VENC · Clínica Norte" }]],
+  [-9,  [{ color: CALIB, label: "Cal · H. Materno" }]],
+  [-5,  [{ color: VENC, label: "VENC · C. del Valle" }, { color: CORR, label: "Corr · C. Sur" }]],
+  [-2,  [{ color: PREV, label: "Prev · H. General" }]],
+  [0,   [{ color: PREV, label: "Prev · H. Central" }, { color: CORR, label: "Corr · Clínica Norte" }]],
+  [2,   [{ color: CALIB, label: "Cal · H. Regional" }]],
+  [5,   [{ color: PREV, label: "Prev · C. del Valle" }]],
+  [8,   [{ color: CORR, label: "Corr · H. Materno" }]],
+  [12,  [{ color: PREV, label: "Prev · Clínica Norte" }]],
+  [VENCE_DC70, [{ color: VENC, label: "VENC · H. Central" }]],
+  [22,  [{ color: PREV, label: "Prev · C. Sur" }]],
+];
+const CAL_EVENTS: Record<number, CalEv[]> = {};
+for (const [off, evs] of EVENTOS_REL) {
+  const d = dias(off);
+  if (d.getMonth() === HOY.getMonth() && d.getFullYear() === ANIO) CAL_EVENTS[d.getDate()] = [...(CAL_EVENTS[d.getDate()] ?? []), ...evs];
+}
+const ALERTAS_PROXIMAS = [
+  { off: 0, equipo: "Mindray DC-70 · Preventivo", cliente: "H. Central", color: PREV, urgencia: "Hoy" },
+  { off: 2, equipo: "Calibración Mindray DC-70", cliente: "H. Regional", color: CALIB, urgencia: "Próximo" },
+  { off: 5, equipo: "DrGem G-50 · Preventivo", cliente: "C. del Valle", color: PREV, urgencia: "Programado" },
+  { off: 12, equipo: "Digiray Mammo · Preventivo", cliente: "Clínica Norte", color: PREV, urgencia: "Programado" },
+  { off: VENCE_DC70, equipo: "Garantía Ecógrafo DC-70", cliente: "H. Central", color: VENC, urgencia: "Vencimiento" },
+].map(a => ({ ...a, fecha: dias(a.off) }));
 
 const HISTORIAL_INTERVENCIONES = [
-  { fecha: "10 ago 2026", tecnico: "Roberto Chávez", tipo: "Preventivo semestral", notas: "Limpieza de transductor, verificación de calibración. Sin anomalías.", estado: "completado" },
-  { fecha: "15 may 2026", tecnico: "Carlos Mamani", tipo: "Correctivo — reemplazo de sonda lineal", notas: "Sonda L38 presentaba imagen defectuosa. Reemplazada bajo garantía.", estado: "completado" },
-  { fecha: "22 feb 2026", tecnico: "Ana Flores", tipo: "Mantenimiento preventivo", notas: "Verificación eléctrica, actualización firmware v2.4.0, limpieza completa.", estado: "completado" },
-  { fecha: "14 nov 2025", tecnico: "Carlos Mamani", tipo: "Instalación y puesta en marcha", notas: "Instalación inicial. Capacitación al personal de imagen del hospital.", estado: "completado" },
+  { fecha: fCorta(ULTIMA_REVISION), tecnico: "Roberto Chávez", tipo: "Preventivo semestral", notas: "Limpieza de transductor, verificación de calibración. Sin anomalías.", estado: "completado" },
+  { fecha: fCorta(CAMBIO_SONDA), tecnico: "Carlos Mamani", tipo: "Correctivo — reemplazo de sonda lineal", notas: "Sonda L38 presentaba imagen defectuosa. Reemplazada bajo garantía.", estado: "completado" },
+  { fecha: fCorta(dias(-190)), tecnico: "Ana Flores", tipo: "Mantenimiento preventivo", notas: "Verificación eléctrica, actualización firmware v2.4.0, limpieza completa.", estado: "completado" },
+  { fecha: fCorta(INSTALACION_DC70), tecnico: "Carlos Mamani", tipo: "Instalación y puesta en marcha", notas: "Instalación inicial. Capacitación al personal de imagen del hospital.", estado: "completado" },
+];
+
+// Fallas registradas durante la garantía, contadas por pieza a partir de los reportes de servicio
+const FALLAS_PIEZA = [
+  { pieza: "Sonda lineal L38", fallas: 2 },
+  { pieza: "Fuente de poder", fallas: 1 },
+  { pieza: "Panel de control", fallas: 0 },
 ];
 
 // ─── Helpers ───────────────────────────────────────────────────────────────────
@@ -127,6 +174,12 @@ function serviceEstado(e: string) {
   if (e === "completado") return { bg: "bg-emerald-100", text: "text-emerald-700", label: "Completado" };
   if (e === "en_camino")  return { bg: "bg-blue-100",   text: "text-blue-700",   label: "En camino" };
   return                         { bg: "bg-slate-100",  text: "text-slate-600",  label: "Pendiente" };
+}
+
+// Foto del equipo de ejemplo (ecógrafo)
+function EquipoIlustracion({ className = "" }: { className?: string }) {
+  // Foto: Pexels (licencia libre), guardada en public/fotos para funcionar sin internet
+  return <img src="/fotos/ecografo.jpg" alt="Ecógrafo" className={`object-cover ${className}`} />;
 }
 
 // ─── Shared UI ────────────────────────────────────────────────────────────────
@@ -168,14 +221,14 @@ function KpiCard({ title, value, delta, icon, accentClass }: {
   title: string; value: string; delta: string; icon: React.ReactNode; accentClass: string;
 }) {
   return (
-    <Card className="p-5">
-      <div className="flex items-start justify-between">
-        <div>
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{title}</p>
+    <Card className="p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[11px] sm:text-xs font-medium text-muted-foreground uppercase tracking-wide break-words">{title}</p>
           <p className="text-3xl font-bold text-foreground mt-1.5 leading-none">{value}</p>
           <p className="text-xs text-muted-foreground mt-2">{delta}</p>
         </div>
-        <div className={`w-11 h-11 rounded-xl flex items-center justify-center text-white flex-shrink-0 ${accentClass}`}>
+        <div className={`w-9 h-9 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-white flex-shrink-0 ${accentClass}`}>
           {icon}
         </div>
       </div>
@@ -272,8 +325,13 @@ function AdminSidebar({ screen, setScreen, onChangeModule }: {
 
 function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
   return (
-    <header className="h-14 bg-card border-b border-border flex items-center px-6 gap-4 flex-shrink-0">
-      <div className="flex-1 flex items-center gap-3 max-w-md">
+    <header className="h-14 bg-card border-b border-border flex items-center px-3 sm:px-6 gap-2 sm:gap-4 flex-shrink-0">
+      {onMenuClick && (
+        <button onClick={onMenuClick} className="lg:hidden w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-lg hover:bg-muted transition-colors" aria-label="Abrir menú">
+          <Menu size={18} className="text-foreground" />
+        </button>
+      )}
+      <div className="flex-1 flex items-center gap-3 max-w-md min-w-0">
         <div className="relative flex-1">
           <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -282,8 +340,9 @@ function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
           />
         </div>
       </div>
-      <div className="flex items-center gap-3 ml-auto">
-        <div className="flex items-center gap-1.5 text-xs text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
+      <div className="flex items-center gap-2 sm:gap-3 ml-auto flex-shrink-0">
+        <div className="hidden sm:flex items-center text-[11px] text-muted-foreground bg-muted px-2.5 py-1 rounded-full">Datos de ejemplo</div>
+        <div className="hidden sm:flex items-center gap-1.5 text-xs text-emerald-600 bg-emerald-50 px-2.5 py-1 rounded-full">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
           En línea
         </div>
@@ -308,11 +367,11 @@ function AdminHeader({ onMenuClick }: { onMenuClick?: () => void }) {
 
 function DashboardScreen({ onNavigate }: { onNavigate: (s: string) => void }) {
   return (
-    <div className="p-6 space-y-5 max-w-[1400px] mx-auto">
-      <div className="flex items-center justify-between">
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px] mx-auto">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-bold text-foreground">Dashboard</h1>
-          <p className="text-sm text-muted-foreground mt-0.5">Semana del 18 al 22 de agosto, 2026 · Cochabamba</p>
+          <p className="text-sm text-muted-foreground mt-0.5">Semana {RANGO_SEMANA} · Cochabamba</p>
         </div>
         <div className="flex items-center gap-2">
           <button className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-card text-sm text-muted-foreground hover:bg-muted transition-colors">
@@ -333,7 +392,7 @@ function DashboardScreen({ onNavigate }: { onNavigate: (s: string) => void }) {
       </div>
 
       {/* Calendar + Chart */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 lg:grid-cols-5 gap-4 [&>*]:min-w-0">
         <Card className="lg:col-span-3">
           <div className="p-4 border-b border-border flex items-center justify-between flex-wrap gap-2">
             <h2 className="font-semibold text-sm text-foreground">Calendario Semanal · Mantenimientos Preventivos</h2>
@@ -373,7 +432,7 @@ function DashboardScreen({ onNavigate }: { onNavigate: (s: string) => void }) {
         <Card className="lg:col-span-2">
           <div className="p-4 border-b border-border">
             <h2 className="font-semibold text-sm text-foreground">Servicios por Mes</h2>
-            <p className="text-[11px] text-muted-foreground mt-0.5">2026 · preventivos y correctivos</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">Últimos 8 meses · preventivos y correctivos</p>
           </div>
           <div className="p-4">
             <ResponsiveContainer width="100%" height={195}>
@@ -453,7 +512,7 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
   };
 
   return (
-    <div className="p-6 space-y-5 max-w-5xl mx-auto">
+    <div className="p-4 sm:p-6 space-y-5 max-w-5xl mx-auto">
       <div className="flex items-center gap-2 text-sm text-muted-foreground mb-4">
         <button onClick={onBack} className="hover:text-foreground transition-colors flex items-center gap-1">
           <ChevronLeft size={14} /> Equipos
@@ -467,11 +526,7 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
         <div className="p-5 flex gap-5 flex-wrap">
           {/* Device image */}
           <div className="w-40 h-40 rounded-xl bg-secondary flex items-center justify-center flex-shrink-0 overflow-hidden border border-border">
-            <img
-              src="https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=160&h=160&fit=crop&auto=format"
-              alt="Ecógrafo Mindray DC-70"
-              className="w-full h-full object-cover"
-            />
+            <EquipoIlustracion className="w-full h-full" />
           </div>
 
           {/* Info */}
@@ -490,9 +545,9 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
                 { label: "Número de serie", value: "MND-2023-001" },
                 { label: "Modelo", value: "DC-70 Pro" },
                 { label: "Año de fabricación", value: "2023" },
-                { label: "Cliente asignado", value: "Hospital Obrero" },
+                { label: "Cliente asignado", value: "Hospital Central" },
                 { label: "Ubicación", value: "Unidad de Imagen — Piso 2" },
-                { label: "Fecha instalación", value: "14/11/2025" },
+                { label: "Fecha instalación", value: fNum(INSTALACION_DC70) },
               ].map(f => (
                 <div key={f.label}>
                   <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{f.label}</p>
@@ -517,12 +572,12 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
       </Card>
 
       {/* Tabs */}
-      <div className="flex gap-1 border-b border-border">
+      <div className="flex gap-1 border-b border-border overflow-x-auto">
         {TABS.map(t => (
           <button
             key={t}
             onClick={() => setTab(t)}
-            className={`px-4 py-2.5 text-sm font-medium transition-all border-b-2 -mb-px ${
+            className={`px-3 sm:px-4 py-2.5 text-sm font-medium whitespace-nowrap flex-shrink-0 transition-all border-b-2 -mb-px ${
               tab === t
                 ? "text-accent border-accent"
                 : "text-muted-foreground border-transparent hover:text-foreground"
@@ -560,7 +615,7 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
                 {i === 0 && (
                   <div className="mt-3 flex items-center gap-2">
                     <div className="w-14 h-14 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-                      <img src="https://images.unsplash.com/photo-1516549655169-df83a0774514?w=56&h=56&fit=crop" alt="Evidencia" className="w-full h-full object-cover" />
+                      <EquipoIlustracion className="w-full h-full" />
                     </div>
                     <p className="text-xs text-muted-foreground">1 fotografía adjunta</p>
                   </div>
@@ -580,8 +635,8 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-6">
             {[
               { label: "Tipo de cobertura", value: "Garantía de fabricante" },
-              { label: "Fecha de inicio", value: "14/11/2025" },
-              { label: "Fecha de vencimiento", value: "15/09/2026" },
+              { label: "Fecha de inicio", value: fNum(INSTALACION_DC70) },
+              { label: "Fecha de vencimiento", value: fNum(dias(VENCE_DC70)) },
               { label: "Cobertura", value: "Piezas y mano de obra" },
               { label: "Proveedor", value: "Mindray Medical Int." },
               { label: "N° de contrato", value: "MND-GAR-2025-0088" },
@@ -594,7 +649,30 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
           </div>
           <div className="mt-2 p-3 rounded-lg bg-amber-50 border border-amber-200 text-sm text-amber-700 flex items-start gap-2">
             <AlertCircle size={15} className="mt-0.5 flex-shrink-0" />
-            La garantía vence en 28 días. Contactar a Mindray para renovación o extensión de contrato.
+            La garantía vence en {VENCE_DC70} días. Conviene coordinar con el fabricante la renovación o extensión del contrato.
+          </div>
+          <div className="pt-4 border-t border-border">
+            <div className="flex items-center justify-between gap-3 mb-3 flex-wrap">
+              <h4 className="font-semibold text-sm text-foreground">Fallas en garantía por pieza</h4>
+              <span className="text-xs text-muted-foreground">Se cuentan solas con cada reporte de servicio</span>
+            </div>
+            <div className="space-y-2.5">
+              {FALLAS_PIEZA.map(f => (
+                <div key={f.pieza} className="flex items-center gap-3">
+                  <span className="w-40 text-sm text-foreground">{f.pieza}</span>
+                  <div className="flex gap-1 flex-1 max-w-[160px]">
+                    {[0, 1, 2].map(i => (
+                      <span key={i} className={`h-2 flex-1 rounded-full ${i < f.fallas ? (f.fallas >= 2 ? "bg-amber-500" : "bg-primary") : "bg-muted"}`} />
+                    ))}
+                  </div>
+                  <span className="text-xs font-mono text-muted-foreground w-16 text-right">{f.fallas} {f.fallas === 1 ? "falla" : "fallas"}</span>
+                </div>
+              ))}
+            </div>
+            <div className="mt-3 p-3 rounded-lg bg-secondary text-sm text-primary flex items-start gap-2">
+              <AlertCircle size={15} className="mt-0.5 flex-shrink-0" />
+              La sonda lineal L38 falló 2 veces durante la garantía. Conviene gestionar el caso con el fabricante antes del vencimiento.
+            </div>
           </div>
         </Card>
       )}
@@ -612,9 +690,9 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
               </thead>
               <tbody>
                 {[
-                  { repuesto: "Sonda lineal L38", codigo: "MND-PRB-L38", cantidad: 1, fecha: "15 may 2026", costo: "2,400.00" },
-                  { repuesto: "Cable de alimentación", codigo: "ACC-PWR-220", cantidad: 1, fecha: "10 ago 2026", costo: "45.00" },
-                  { repuesto: "Gel conductor 5L", codigo: "ACC-GEL-5L", cantidad: 2, fecha: "10 ago 2026", costo: "28.00" },
+                  { repuesto: "Sonda lineal L38", codigo: "MND-PRB-L38", cantidad: 1, fecha: fCorta(CAMBIO_SONDA), costo: "2,400.00" },
+                  { repuesto: "Cable de alimentación", codigo: "ACC-PWR-220", cantidad: 1, fecha: fCorta(ULTIMA_REVISION), costo: "45.00" },
+                  { repuesto: "Gel conductor 5L", codigo: "ACC-GEL-5L", cantidad: 2, fecha: fCorta(ULTIMA_REVISION), costo: "28.00" },
                 ].map((r, i) => (
                   <tr key={i} className="border-b border-border last:border-0 hover:bg-muted/30 transition-colors">
                     <td className="p-3 text-sm font-medium text-foreground">{r.repuesto}</td>
@@ -656,36 +734,50 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
 
 // ─── Screen 3: Preventivos Calendar ──────────────────────────────────────────
 
-function PreventivosScreen() {
-  const [selectedDay, setSelectedDay] = useState<number | null>(18);
-  const daysOfWeek = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
-  const startOffset = 6; // Aug 1, 2026 = Saturday
-  const totalDays = 31;
-  const cells = [...Array(startOffset).fill(null), ...Array(totalDays).fill(null).map((_, i) => i + 1)];
+const TIPO_EV: Record<string, string> = { [PREV]: "Preventivo", [CORR]: "Correctivo", [CALIB]: "Calibración", [VENC]: "Vencimiento" };
 
-  const upcomingAlerts = [
-    { day: 15, equipo: "Ecógrafo Mindray DC-70", cliente: "H. Obrero", color: "#EF4444", urgencia: "Vencimiento hoy" },
-    { day: 18, equipo: "Mindray DC-70 Prev.", cliente: "H. Obrero", color: "#1F3864", urgencia: "Programado" },
-    { day: 20, equipo: "Calibración H. Regional", cliente: "H. Regional", color: "#F59E0B", urgencia: "Próximo" },
-    { day: 22, equipo: "Mamógrafo Digiray", cliente: "Los Olivos", color: "#EF4444", urgencia: "Vencimiento" },
-    { day: 25, equipo: "DrGem G-50 Preventivo", cliente: "H. Norte", color: "#1F3864", urgencia: "Programado" },
-  ];
+function eventosDelMes(anio: number, mes: number) {
+  const r: Record<number, CalEv[]> = {};
+  for (const [off, evs] of EVENTOS_REL) {
+    const d = dias(off);
+    if (d.getMonth() === mes && d.getFullYear() === anio) r[d.getDate()] = [...(r[d.getDate()] ?? []), ...evs];
+  }
+  return r;
+}
+
+function PreventivosScreen() {
+  const [vista, setVista] = useState(() => new Date(ANIO, HOY.getMonth(), 1));
+  const [sel, setSel] = useState<number | null>(HOY.getDate());
+  const anio = vista.getFullYear(), mes = vista.getMonth();
+  const eventos = eventosDelMes(anio, mes);
+  const esMesActual = anio === ANIO && mes === HOY.getMonth();
+  const inicio = new Date(anio, mes, 1).getDay();
+  const totalDias = new Date(anio, mes + 1, 0).getDate();
+  const celdas: (number | null)[] = [...Array(inicio).fill(null), ...Array.from({ length: totalDias }, (_, i) => i + 1)];
+  while (celdas.length % 7) celdas.push(null);
+  const mover = (n: number) => { setVista(new Date(anio, mes + n, 1)); setSel(null); };
+  const irHoy = () => { setVista(new Date(ANIO, HOY.getMonth(), 1)); setSel(HOY.getDate()); };
+  const delMes = Object.values(eventos).flat();
+  const resumen = [PREV, CORR, CALIB, VENC].map(c => ({ color: c, label: TIPO_EV[c], n: delMes.filter(e => e.color === c).length }));
+  const delDia = sel ? eventos[sel] ?? [] : [];
 
   return (
-    <div className="p-6 flex gap-4 h-[calc(100vh-56px)] overflow-hidden">
-      {/* Calendar */}
-      <Card className="flex-1 flex flex-col overflow-hidden">
-        <div className="p-4 border-b border-border flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <button className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors">
+    <div className="p-4 sm:p-6 flex flex-col lg:flex-row gap-4 max-w-[1400px] mx-auto">
+      <Card className="flex-1 flex flex-col min-w-0">
+        <div className="p-4 border-b border-border flex items-center justify-between gap-3 flex-wrap">
+          <div className="flex items-center gap-2">
+            <button onClick={() => mover(-1)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors" aria-label="Mes anterior">
               <ChevronLeft size={16} className="text-muted-foreground" />
             </button>
-            <h2 className="font-bold text-base text-foreground">Agosto 2026</h2>
-            <button className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors">
+            <h2 className="font-bold text-base text-foreground w-36 text-center">{cap(MESES[mes])} {anio}</h2>
+            <button onClick={() => mover(1)} className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-muted transition-colors" aria-label="Mes siguiente">
               <ChevronRight size={16} className="text-muted-foreground" />
             </button>
+            {!esMesActual && (
+              <button onClick={irHoy} className="ml-1 px-3 py-1.5 rounded-lg border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors">Hoy</button>
+            )}
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 flex-wrap">
             <select className="text-xs border border-border rounded-lg px-3 py-1.5 bg-card text-foreground outline-none">
               <option>Todas las sucursales</option>
               <option>Cochabamba</option>
@@ -693,105 +785,105 @@ function PreventivosScreen() {
               <option>Santa Cruz</option>
             </select>
             <select className="text-xs border border-border rounded-lg px-3 py-1.5 bg-card text-foreground outline-none">
-              <option>Todas las marcas</option>
-              <option>Mindray</option>
-              <option>DrGem</option>
-              <option>Digiray</option>
+              <option>Todos los técnicos</option>
+              <option>Carlos Mamani</option>
+              <option>Roberto Chávez</option>
+              <option>Ana Flores</option>
             </select>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4">
-          {/* Day headers */}
-          <div className="grid grid-cols-7 mb-2">
-            {daysOfWeek.map(d => (
-              <div key={d} className="text-center text-[11px] font-semibold text-muted-foreground uppercase tracking-wide py-2">{d}</div>
+        {/* Resumen del mes */}
+        <div className="px-4 pt-3 flex flex-wrap gap-2">
+          {resumen.map(r => (
+            <span key={r.label} className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium" style={{ background: `${r.color}14`, color: r.color }}>
+              <span className="w-2 h-2 rounded-full" style={{ background: r.color }} />
+              {r.n} {r.label.toLowerCase()}{r.n === 1 ? "" : "s"}
+            </span>
+          ))}
+        </div>
+
+        <div className="p-2 sm:p-4">
+          <div className="grid grid-cols-7 mb-1">
+            {DIAS_C.map(d => (
+              <div key={d} className="text-center text-[11px] font-semibold text-muted-foreground uppercase tracking-wide py-2">
+                <span className="sm:hidden">{d.charAt(0)}</span><span className="hidden sm:inline">{d}</span>
+              </div>
             ))}
           </div>
-          {/* Day cells */}
           <div className="grid grid-cols-7 gap-1">
-            {cells.map((day, idx) => {
-              if (!day) return <div key={`empty-${idx}`} />;
-              const events = CAL_EVENTS[day] ?? [];
-              const isSelected = selectedDay === day;
-              const isToday = day === 18;
+            {celdas.map((dia, idx) => {
+              if (!dia) return <div key={`v-${idx}`} className="min-h-[52px] sm:min-h-[96px]" />;
+              const evs = eventos[dia] ?? [];
+              const esHoy = esMesActual && dia === HOY.getDate();
+              const finDeSemana = idx % 7 === 0 || idx % 7 === 6;
               return (
                 <button
-                  key={day}
-                  onClick={() => setSelectedDay(day)}
-                  className={`min-h-[72px] p-1.5 rounded-lg border text-left transition-all ${
-                    isSelected
-                      ? "border-accent bg-accent/5"
-                      : isToday
-                        ? "border-primary/40 bg-primary/5"
-                        : "border-transparent hover:border-border hover:bg-muted/40"
+                  key={dia}
+                  onClick={() => setSel(dia)}
+                  className={`min-h-[52px] sm:min-h-[96px] p-1 sm:p-1.5 rounded-lg border text-left transition-all flex flex-col ${
+                    sel === dia ? "border-accent bg-accent/5" : finDeSemana ? "border-transparent bg-muted/40 hover:border-border" : "border-transparent hover:border-border hover:bg-muted/40"
                   }`}
                 >
-                  <span className={`text-xs font-semibold inline-flex w-5 h-5 items-center justify-center rounded-full mb-1 ${
-                    isToday ? "bg-primary text-white" : isSelected ? "text-accent" : "text-foreground"
-                  }`}>{day}</span>
-                  <div className="space-y-0.5">
-                    {events.map((ev, i) => (
-                      <div key={i} className="flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: ev.color }} />
-                        <span className="text-[9px] text-muted-foreground truncate">{ev.label}</span>
-                      </div>
+                  <span className={`text-xs font-semibold inline-flex w-6 h-6 items-center justify-center rounded-full ${
+                    esHoy ? "bg-primary text-white" : sel === dia ? "text-accent" : "text-foreground"
+                  }`}>{dia}</span>
+                  {/* Teléfono: puntos */}
+                  <div className="flex gap-0.5 mt-1 sm:hidden">
+                    {evs.map((ev, i) => <span key={i} className="w-1.5 h-1.5 rounded-full" style={{ background: ev.color }} />)}
+                  </div>
+                  {/* Tableta y computadora: etiquetas */}
+                  <div className="hidden sm:flex flex-col gap-0.5 mt-1 w-full">
+                    {evs.slice(0, 2).map((ev, i) => (
+                      <span key={i} className="text-[10px] leading-tight truncate rounded px-1.5 py-0.5 border-l-2" style={{ background: `${ev.color}14`, borderColor: ev.color, color: ev.color }}>
+                        {ev.label.split(" · ")[1] ?? ev.label}
+                      </span>
                     ))}
+                    {evs.length > 2 && <span className="text-[10px] text-muted-foreground px-1">+{evs.length - 2} más</span>}
                   </div>
                 </button>
               );
             })}
           </div>
         </div>
-
-        {/* Legend */}
-        <div className="p-3 border-t border-border flex items-center gap-4 text-[11px] text-muted-foreground">
-          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-primary" />Preventivo</span>
-          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-accent" />Correctivo</span>
-          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-amber-500" />Calibración</span>
-          <span className="flex items-center gap-1.5"><span className="w-2 h-2 rounded-full bg-red-500" />Vencimiento</span>
-        </div>
       </Card>
 
-      {/* Alerts panel */}
-      <div className="w-64 flex flex-col gap-3">
+      <div className="w-full lg:w-72 flex flex-col gap-3">
         <Card className="p-4">
-          <h3 className="font-semibold text-sm text-foreground mb-3">Alertas próximas</h3>
-          <div className="space-y-2.5">
-            {upcomingAlerts.map((a, i) => (
-              <div key={i} className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-muted/40 cursor-pointer transition-colors">
-                <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: a.color }} />
+          <h3 className="font-semibold text-sm text-foreground">
+            {sel ? `${sel} de ${MESES[mes]}` : "Elija un día"}
+            {esMesActual && sel === HOY.getDate() && <span className="ml-2 text-[10px] font-semibold text-primary bg-secondary px-2 py-0.5 rounded-full align-middle">Hoy</span>}
+          </h3>
+          {sel && delDia.length === 0 && <p className="text-xs text-muted-foreground mt-2">Sin servicios programados.</p>}
+          <div className="space-y-2 mt-3">
+            {delDia.map((ev, i) => (
+              <div key={i} className="flex items-start gap-2.5 p-2.5 rounded-lg border-l-4 bg-muted/40" style={{ borderColor: ev.color }}>
                 <div>
-                  <p className="text-xs font-medium text-foreground leading-tight">{a.equipo}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{a.cliente}</p>
-                  <Chip className={`mt-1 text-[9px] ${a.urgencia.includes("Venc") ? "bg-red-100 text-red-700" : "bg-secondary text-primary"}`}>
-                    {a.urgencia} · día {a.day}
-                  </Chip>
+                  <p className="text-[10px] font-semibold uppercase tracking-wide" style={{ color: ev.color }}>{TIPO_EV[ev.color]}</p>
+                  <p className="text-xs text-foreground mt-0.5">{ev.label.split(" · ")[1] ?? ev.label}</p>
                 </div>
               </div>
             ))}
           </div>
         </Card>
 
-        {selectedDay && (
-          <Card className="p-4 flex-1">
-            <h3 className="font-semibold text-sm text-foreground mb-1">
-              Día {selectedDay} de agosto
-            </h3>
-            {(CAL_EVENTS[selectedDay] ?? []).length === 0 ? (
-              <p className="text-xs text-muted-foreground mt-2">Sin eventos programados.</p>
-            ) : (
-              <div className="space-y-2 mt-3">
-                {(CAL_EVENTS[selectedDay] ?? []).map((ev, i) => (
-                  <div key={i} className="flex items-center gap-2 p-2 rounded-lg bg-muted/50">
-                    <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ background: ev.color }} />
-                    <span className="text-xs text-foreground">{ev.label}</span>
-                  </div>
-                ))}
+        <Card className="p-4">
+          <h3 className="font-semibold text-sm text-foreground mb-3">Próximos 30 días</h3>
+          <div className="space-y-2.5">
+            {ALERTAS_PROXIMAS.map((a, i) => (
+              <div key={i} className="flex items-start gap-2.5 p-2 rounded-lg hover:bg-muted/40 transition-colors">
+                <span className="w-2 h-2 rounded-full mt-1.5 flex-shrink-0" style={{ background: a.color }} />
+                <div>
+                  <p className="text-xs font-medium text-foreground leading-tight">{a.equipo}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{a.cliente}</p>
+                  <Chip className={`mt-1 text-[9px] ${a.urgencia.includes("Venc") ? "bg-red-100 text-red-700" : "bg-secondary text-primary"}`}>
+                    {a.urgencia} · {a.fecha.getDate()} {MESES_C[a.fecha.getMonth()]}
+                  </Chip>
+                </div>
               </div>
-            )}
-          </Card>
-        )}
+            ))}
+          </div>
+        </Card>
       </div>
     </div>
   );
@@ -816,16 +908,16 @@ function TicketsScreen() {
   ];
 
   return (
-    <div className="flex h-[calc(100vh-56px)] overflow-hidden">
+    <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-56px)] lg:overflow-hidden">
       {/* Kanban board */}
-      <div className="flex-1 p-5 overflow-x-auto">
+      <div className="flex-1 p-4 sm:p-5 overflow-x-auto min-w-0">
         <div className="flex items-center justify-between mb-4">
           <h1 className="text-lg font-bold text-foreground">Mesa de Ayuda — Tickets</h1>
           <button className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-medium hover:brightness-110 transition-all">
             <Plus size={14} /> Nuevo ticket
           </button>
         </div>
-        <div className="flex gap-3 min-w-[740px] h-[calc(100%-48px)]">
+        <div className="flex gap-3 min-w-[740px] lg:h-[calc(100%-48px)]">
           {COLUMNS.map(col => {
             const tickets = KANBAN[col.id] ?? [];
             return (
@@ -875,7 +967,7 @@ function TicketsScreen() {
 
       {/* Detail panel */}
       {selected && (
-        <div className="w-80 border-l border-border bg-card flex flex-col overflow-hidden flex-shrink-0">
+        <div className="w-full lg:w-80 border-t lg:border-t-0 lg:border-l border-border bg-card flex flex-col overflow-hidden flex-shrink-0">
           <div className="p-4 border-b border-border flex items-start justify-between">
             <div>
               <span className="text-[11px] font-mono text-muted-foreground">#{selected.id}</span>
@@ -955,8 +1047,8 @@ function GarantiasScreen() {
   });
 
   return (
-    <div className="p-6 space-y-5">
-      <div className="flex items-center justify-between">
+    <div className="p-4 sm:p-6 space-y-5">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-xl font-bold text-foreground">Semáforo de Garantías y Contratos</h1>
           <p className="text-sm text-muted-foreground mt-0.5">{filtered.length} registros · actualizado hoy</p>
@@ -1040,16 +1132,169 @@ function GarantiasScreen() {
   );
 }
 
+// ─── Screen 6: Reportes ───────────────────────────────────────────────────────
+
+function ReportesScreen() {
+  const kpis = [
+    { titulo: "Preventivos cumplidos a tiempo", valor: "92 %", nota: "46 de 50 programados", color: "#0E7C7B" },
+    { titulo: "Tiempo promedio de respuesta", valor: "6 h 40 min", nota: "desde el reporte hasta la llegada", color: "#1F3864" },
+    { titulo: "Órdenes de servicio cerradas", valor: "41", nota: "con informe entregado al cliente", color: "#1F3864" },
+    { titulo: "Equipos operativos", valor: "96 %", nota: "237 de 247 equipos", color: "#0E7C7B" },
+  ];
+  const fallas = [
+    { equipo: "Rayos X DrGem G-50", cliente: "C. del Valle", pieza: "Generador de alto voltaje", fallas: 4 },
+    { equipo: "Ecógrafo Mindray DC-70", cliente: "H. Central", pieza: "Sonda lineal L38", fallas: 3 },
+    { equipo: "Monitor Mindray MX-700", cliente: "H. Materno", pieza: "Batería interna", fallas: 2 },
+    { equipo: "Mamógrafo Digiray Mammo", cliente: "Clínica Norte", pieza: "Calibración de dosis", fallas: 2 },
+  ];
+  const tecnicos = [
+    { nombre: "Carlos Mamani", servicios: 14 }, { nombre: "Roberto Chávez", servicios: 11 },
+    { nombre: "Ana Flores", servicios: 9 }, { nombre: "María Quispe", servicios: 7 },
+  ];
+  const max = Math.max(...tecnicos.map(t => t.servicios));
+  return (
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px] mx-auto">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-foreground">Reportes</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">{cap(MESES[HOY.getMonth()])} {ANIO} · todas las sucursales</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-card text-sm text-muted-foreground hover:bg-muted transition-colors"><Download size={13} /> PDF</button>
+          <button className="flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border bg-card text-sm text-muted-foreground hover:bg-muted transition-colors"><Download size={13} /> Excel</button>
+        </div>
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        {kpis.map(k => (
+          <Card key={k.titulo} className="p-4">
+            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">{k.titulo}</p>
+            <p className="text-2xl font-bold mt-2" style={{ color: k.color }}>{k.valor}</p>
+            <p className="text-xs text-muted-foreground mt-1">{k.nota}</p>
+          </Card>
+        ))}
+      </div>
+      <div className="grid lg:grid-cols-3 gap-4">
+        <Card className="lg:col-span-2 overflow-hidden">
+          <div className="p-4 border-b border-border">
+            <h3 className="font-semibold text-sm text-foreground">Equipos con más fallas · últimos 6 meses</h3>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <th className="px-4 py-2 font-semibold">Equipo</th>
+                  <th className="px-4 py-2 font-semibold">Cliente</th>
+                  <th className="px-4 py-2 font-semibold">Pieza más afectada</th>
+                  <th className="px-4 py-2 font-semibold text-right">Fallas</th>
+                </tr>
+              </thead>
+              <tbody>
+                {fallas.map(f => (
+                  <tr key={f.equipo} className="border-t border-border">
+                    <td className="px-4 py-2.5 font-medium text-foreground">{f.equipo}</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">{f.cliente}</td>
+                    <td className="px-4 py-2.5 text-muted-foreground">{f.pieza}</td>
+                    <td className="px-4 py-2.5 text-right font-mono font-semibold text-foreground">{f.fallas}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+        <Card className="p-4">
+          <h3 className="font-semibold text-sm text-foreground mb-3">Servicios por técnico</h3>
+          <div className="space-y-3">
+            {tecnicos.map(t => (
+              <div key={t.nombre}>
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-foreground">{t.nombre}</span>
+                  <span className="font-mono text-muted-foreground">{t.servicios}</span>
+                </div>
+                <div className="h-2 rounded-full bg-muted overflow-hidden">
+                  <div className="h-full rounded-full bg-accent" style={{ width: `${(t.servicios / max) * 100}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ─── Screen 7: Usuarios ───────────────────────────────────────────────────────
+
+function UsuariosScreen() {
+  const usuarios = [
+    { nombre: "Lucía Vargas", rol: "Administradora", sucursal: "Cochabamba", acceso: "Hoy", activo: true },
+    { nombre: "Jorge Rojas", rol: "Jefe de servicio técnico", sucursal: "Cochabamba", acceso: "Hoy", activo: true },
+    { nombre: "Carlos Mamani", rol: "Técnico", sucursal: "Cochabamba", acceso: "Hoy", activo: true },
+    { nombre: "Roberto Chávez", rol: "Técnico", sucursal: "Cochabamba", acceso: "Ayer", activo: true },
+    { nombre: "Ana Flores", rol: "Técnica", sucursal: "La Paz", acceso: "Hoy", activo: true },
+    { nombre: "María Quispe", rol: "Técnica", sucursal: "Santa Cruz", acceso: fCorta(dias(-3)), activo: true },
+    { nombre: "Daniel Torrez", rol: "Facturación", sucursal: "Cochabamba", acceso: fCorta(dias(-12)), activo: false },
+  ];
+  return (
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px] mx-auto">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-foreground">Usuarios</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Cada persona ve solo lo que corresponde a su rol</p>
+        </div>
+        <button className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-white" style={{ background: "#1F3864" }}>
+          <Plus size={14} /> Nuevo usuario
+        </button>
+      </div>
+      <Card className="overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                <th className="px-4 py-2.5 font-semibold">Nombre</th>
+                <th className="px-4 py-2.5 font-semibold">Rol</th>
+                <th className="px-4 py-2.5 font-semibold">Sucursal</th>
+                <th className="px-4 py-2.5 font-semibold">Último acceso</th>
+                <th className="px-4 py-2.5 font-semibold">Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {usuarios.map(u => (
+                <tr key={u.nombre} className="border-t border-border">
+                  <td className="px-4 py-2.5">
+                    <div className="flex items-center gap-2.5"><Avatar name={u.nombre} /><span className="font-medium text-foreground">{u.nombre}</span></div>
+                  </td>
+                  <td className="px-4 py-2.5"><Chip className="bg-secondary text-primary">{u.rol}</Chip></td>
+                  <td className="px-4 py-2.5 text-muted-foreground">{u.sucursal}</td>
+                  <td className="px-4 py-2.5 text-muted-foreground">{u.acceso}</td>
+                  <td className="px-4 py-2.5">
+                    <Chip className={u.activo ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}>{u.activo ? "Activo" : "Inactivo"}</Chip>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </Card>
+      <p className="text-xs text-muted-foreground">El personal de los hospitales usa el Portal QR sin necesidad de una cuenta.</p>
+    </div>
+  );
+}
+
 // ─── Admin Layout ──────────────────────────────────────────────────────────────
 
 function AdminApp({ onChangeModule }: { onChangeModule: (m: string) => void }) {
   const [screen, setScreen] = useState("dashboard");
+  const [menu, setMenu] = useState(false);
+  const ir = (s: string) => { setScreen(s); setMenu(false); };
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      <AdminSidebar screen={screen} setScreen={setScreen} onChangeModule={onChangeModule} />
-      <div className="flex-1 flex flex-col overflow-hidden">
-        <AdminHeader />
+      {menu && <div className="fixed inset-0 z-30 bg-black/40 lg:hidden" onClick={() => setMenu(false)} />}
+      <div className={`fixed inset-y-0 left-0 z-40 transition-transform duration-200 lg:static lg:translate-x-0 ${menu ? "translate-x-0" : "-translate-x-full"}`}>
+        <AdminSidebar screen={screen} setScreen={ir} onChangeModule={onChangeModule} />
+      </div>
+      <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+        <AdminHeader onMenuClick={() => setMenu(true)} />
         <main className="flex-1 overflow-y-auto scrollbar-thin">
           {screen === "dashboard"   && <DashboardScreen onNavigate={setScreen} />}
           {screen === "kardex"      && <KardexScreen onBack={() => setScreen("equipos")} />}
@@ -1057,17 +1302,8 @@ function AdminApp({ onChangeModule }: { onChangeModule: (m: string) => void }) {
           {screen === "preventivos" && <PreventivosScreen />}
           {screen === "tickets"     && <TicketsScreen />}
           {screen === "garantias"   && <GarantiasScreen />}
-          {(screen === "reportes" || screen === "usuarios") && (
-            <div className="p-6 flex items-center justify-center h-64">
-              <div className="text-center">
-                <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center mx-auto mb-3">
-                  {screen === "reportes" ? <BarChart2 size={24} className="text-muted-foreground" /> : <Users size={24} className="text-muted-foreground" />}
-                </div>
-                <p className="font-semibold text-foreground capitalize">{screen === "reportes" ? "Reportes" : "Usuarios"}</p>
-                <p className="text-sm text-muted-foreground mt-1">Módulo disponible en la versión completa</p>
-              </div>
-            </div>
-          )}
+          {screen === "reportes"    && <ReportesScreen />}
+          {screen === "usuarios"    && <UsuariosScreen />}
         </main>
       </div>
     </div>
@@ -1084,10 +1320,10 @@ function MobileFrame({ children, title, onBack, isOnline, showOnlineStatus = tru
   showOnlineStatus?: boolean;
 }) {
   return (
-    <div className="min-h-screen bg-muted flex justify-center py-6 px-4">
-      <div className="w-full max-w-sm bg-card rounded-3xl shadow-2xl overflow-hidden flex flex-col min-h-[700px]">
+    <div className="min-h-screen bg-muted flex justify-center sm:py-6 sm:px-4">
+      <div className="w-full sm:max-w-sm bg-card sm:rounded-3xl sm:shadow-2xl overflow-hidden flex flex-col min-h-screen sm:min-h-[700px]">
         {/* Status bar */}
-        <div className="flex items-center justify-between px-5 pt-4 pb-1" style={{ background: "#1F3864" }}>
+        <div className="hidden sm:flex items-center justify-between px-5 pt-4 pb-1" style={{ background: "#1F3864" }}>
           <span className="text-white/70 text-xs font-medium">08:42</span>
           <div className="flex items-center gap-1.5">
             {showOnlineStatus && (
@@ -1098,7 +1334,7 @@ function MobileFrame({ children, title, onBack, isOnline, showOnlineStatus = tru
           </div>
         </div>
         {/* Header */}
-        <div className="px-4 pb-4 pt-1 flex items-center gap-3" style={{ background: "#1F3864" }}>
+        <div className="px-4 pb-4 pt-4 sm:pt-1 flex items-center gap-3" style={{ background: "#1F3864" }}>
           <button onClick={onBack} className="w-8 h-8 rounded-full flex items-center justify-center text-white/70 hover:text-white hover:bg-white/10 transition-colors">
             <ArrowLeft size={18} />
           </button>
@@ -1131,7 +1367,7 @@ function TecnicoServiciosScreen({ onNavigate, isOnline, setIsOnline }: {
       <div className="flex items-center justify-between">
         <div>
           <p className="text-sm font-bold text-foreground">Mis servicios de hoy</p>
-          <p className="text-xs text-muted-foreground">Lunes, 18 agosto 2026</p>
+          <p className="text-xs text-muted-foreground">{fLarga(HOY)}</p>
         </div>
         <button
           onClick={() => setIsOnline(!isOnline)}
@@ -1203,6 +1439,7 @@ function TecnicoReporteScreen({ onNavigate, isOnline }: { onNavigate: (s: string
   const [step, setStep] = useState(1);
   const [diagnosticos, setDiagnosticos] = useState<string[]>([]);
   const [repuestos, setRepuestos] = useState<string[]>([]);
+  const [pdfListo, setPdfListo] = useState(false);
   const DIAGS = ["Falla mecánica", "Falla eléctrica", "Software/Firmware", "Calibración", "Mantenimiento preventivo", "Reemplazo de pieza", "Revisión general"];
   const REPS = ["Sonda lineal L38", "Cable de poder 220V", "Módulo de batería", "Filtro de aire", "Kit de mantenimiento", "Fusible 5A"];
 
@@ -1222,10 +1459,10 @@ function TecnicoReporteScreen({ onNavigate, isOnline }: { onNavigate: (s: string
             </div>
           ))}
           <span className="ml-2 text-xs text-muted-foreground">
-            {step === 1 ? "Diagnóstico" : step === 2 ? "Repuestos" : "Evidencia y firma"}
+            {step === 1 ? "Diagnóstico" : step === 2 ? "Repuestos" : step === 3 ? "Evidencia y firma" : "Informe"}
           </span>
         </div>
-        <p className="text-xs text-muted-foreground mt-2">Rayos X DrGem G-50 · Clínica Los Olivos</p>
+        <p className="text-xs text-muted-foreground mt-2">Rayos X DrGem G-50 · Clínica Norte</p>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4">
@@ -1313,6 +1550,60 @@ function TecnicoReporteScreen({ onNavigate, isOnline }: { onNavigate: (s: string
             )}
           </div>
         )}
+        {step === 4 && (
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-700">
+              <CheckCircle2 size={14} className="flex-shrink-0" />
+              {isOnline ? "Servicio cerrado. El informe ya está en el historial del equipo." : "Servicio cerrado sin conexión: el informe se enviará al volver la señal."}
+            </div>
+            <div className="rounded-xl border border-border bg-white shadow-sm overflow-hidden">
+              <div className="px-4 py-3 flex items-center justify-between" style={{ background: "#1F3864" }}>
+                <div>
+                  <p className="text-[10px] tracking-widest text-white/70 uppercase">Informe de servicio técnico</p>
+                  <p className="text-sm font-bold text-white">N° SV-0446</p>
+                </div>
+                <p className="text-[10px] text-white/80 text-right leading-tight">{fNum(HOY)}<br />Correctivo</p>
+              </div>
+              <div className="p-4 space-y-3 text-[11px]">
+                <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+                  {[
+                    ["Equipo", "Rayos X DrGem G-50"], ["Serie", "DRG-2024-007"],
+                    ["Cliente", "Clínica Norte"], ["Técnico", "Carlos Mamani"],
+                    ["Llegada", "11:42"], ["Cierre", "13:05"],
+                  ].map(([k, v]) => (
+                    <div key={k}>
+                      <p className="text-muted-foreground">{k}</p>
+                      <p className="font-semibold text-foreground">{v}</p>
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Diagnóstico</p>
+                  <p className="font-semibold text-foreground">{diagnosticos.length ? diagnosticos.join(", ") : "Revisión general"}</p>
+                </div>
+                <div>
+                  <p className="text-muted-foreground">Repuestos utilizados</p>
+                  <p className="font-semibold text-foreground">{repuestos.length ? repuestos.join(", ") : "Ninguno"}</p>
+                </div>
+                <div className="flex items-end justify-between pt-2 border-t border-border">
+                  <div className="flex items-center gap-1.5 text-muted-foreground"><Camera size={12} /> 1 fotografía adjunta</div>
+                  <div className="text-center">
+                    <svg width="90" height="26" viewBox="0 0 90 26" className="text-foreground" aria-hidden="true">
+                      <path d="M2 18 C 10 4, 16 24, 24 12 S 36 4, 42 16 S 56 22, 62 8 S 78 18, 88 10" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                    </svg>
+                    <p className="text-[9px] text-muted-foreground border-t border-border pt-0.5">Firma del cliente</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <button
+              onClick={() => setPdfListo(true)}
+              className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border text-xs font-semibold text-foreground hover:bg-muted transition-colors"
+            >
+              <Download size={14} /> {pdfListo ? "SV-0446.pdf listo para enviar al cliente" : "Descargar informe en PDF"}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Actions */}
@@ -1325,9 +1616,9 @@ function TecnicoReporteScreen({ onNavigate, isOnline }: { onNavigate: (s: string
           >
             Continuar
           </button>
-        ) : (
+        ) : step === 3 ? (
           <button
-            onClick={() => onNavigate("historial")}
+            onClick={() => setStep(4)}
             className="w-full py-3.5 rounded-2xl text-sm font-bold text-white transition-all active:scale-[0.98]"
             style={{ background: "#0E7C7B" }}
           >
@@ -1335,10 +1626,23 @@ function TecnicoReporteScreen({ onNavigate, isOnline }: { onNavigate: (s: string
               <CheckCircle2 size={16} /> Finalizar servicio
             </span>
           </button>
+        ) : (
+          <button
+            onClick={() => onNavigate("historial")}
+            className="w-full py-3.5 rounded-2xl text-sm font-bold text-white transition-all active:scale-[0.98]"
+            style={{ background: "#1F3864" }}
+          >
+            Ver historial del equipo
+          </button>
         )}
-        {step > 1 && (
+        {step > 1 && step < 4 && (
           <button onClick={() => setStep(s => s - 1)} className="w-full py-2 text-xs text-muted-foreground">
             Volver al paso anterior
+          </button>
+        )}
+        {step === 4 && (
+          <button onClick={() => onNavigate("servicios")} className="w-full py-2 text-xs text-muted-foreground">
+            Volver a mis servicios
           </button>
         )}
       </div>
@@ -1356,12 +1660,12 @@ function TecnicoHistorialScreen({ onBack }: { onBack: () => void }) {
       <Card className="p-4">
         <div className="flex items-center gap-3 mb-3">
           <div className="w-12 h-12 rounded-xl overflow-hidden bg-muted flex-shrink-0">
-            <img src="https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=48&h=48&fit=crop" alt="Equipo" className="w-full h-full object-cover" />
+            <EquipoIlustracion className="w-full h-full" />
           </div>
           <div>
             <p className="text-sm font-bold text-foreground">Ecógrafo Mindray DC-70</p>
             <p className="text-xs text-muted-foreground">Serie: MND-2023-001</p>
-            <Chip className="bg-secondary text-primary mt-1 text-[10px]">Hospital Obrero · Piso 2</Chip>
+            <Chip className="bg-secondary text-primary mt-1 text-[10px]">Hospital Central · Piso 2</Chip>
           </div>
         </div>
         <div className="flex gap-2">
@@ -1377,7 +1681,7 @@ function TecnicoHistorialScreen({ onBack }: { onBack: () => void }) {
           <p className="text-xs font-semibold text-foreground">Notas técnicas relevantes</p>
         </div>
         <p className="text-xs text-muted-foreground leading-relaxed">
-          El transductor L38 fue reemplazado en mayo 2026. Verificar compatibilidad con sonda C51W. El software requiere actualización a v2.5.x antes del próximo preventivo.
+          {`El transductor L38 fue reemplazado en ${MESES[CAMBIO_SONDA.getMonth()]} de ${CAMBIO_SONDA.getFullYear()}. Verificar compatibilidad con sonda C51W. El software requiere actualización a v2.5.x antes del próximo preventivo.`}
         </p>
       </Card>
 
@@ -1449,7 +1753,7 @@ function ClienteQRApp({ onChangeModule }: { onChangeModule: (m: string) => void 
             <Card className="p-5">
               <div className="flex items-center gap-4 mb-4">
                 <div className="w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-muted">
-                  <img src="https://images.unsplash.com/photo-1559757148-5c350d0d3c56?w=64&h=64&fit=crop" alt="Equipo" className="w-full h-full object-cover" />
+                  <EquipoIlustracion className="w-full h-full" />
                 </div>
                 <div>
                   <Chip className="bg-secondary text-primary text-[10px] mb-1">Mindray</Chip>
@@ -1459,9 +1763,9 @@ function ClienteQRApp({ onChangeModule }: { onChangeModule: (m: string) => void 
               </div>
               <div className="space-y-2 text-sm">
                 {[
-                  { icon: <Building2 size={12} />, label: "Hospital Obrero" },
+                  { icon: <Building2 size={12} />, label: "Hospital Central" },
                   { icon: <MapPin size={12} />, label: "Unidad de Imagen — Piso 2" },
-                  { icon: <Activity size={12} />, label: "Última revisión: 10 ago 2026" },
+                  { icon: <Activity size={12} />, label: `Última revisión: ${fCorta(ULTIMA_REVISION)}` },
                 ].map((f, i) => (
                   <div key={i} className="flex items-center gap-2 text-muted-foreground">
                     {f.icon}
@@ -1495,7 +1799,7 @@ function ClienteQRApp({ onChangeModule }: { onChangeModule: (m: string) => void 
           <>
             <div>
               <p className="text-sm font-bold text-foreground">Describir el problema</p>
-              <p className="text-xs text-muted-foreground mt-0.5">Ecógrafo Mindray DC-70 · Hospital Obrero</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Ecógrafo Mindray DC-70 · Hospital Central</p>
             </div>
 
             <div>
@@ -1591,7 +1895,7 @@ function ModuleSelector({ onSelect }: { onSelect: (m: string) => void }) {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 py-12" style={{ background: "#F7F8FA" }}>
+    <div className="min-h-screen flex flex-col items-center justify-center px-4 sm:px-6 py-10 sm:py-12" style={{ background: "#F7F8FA" }}>
       {/* Header */}
       <div className="text-center mb-10">
         <div className="flex items-center justify-center gap-3 mb-4">
@@ -1607,7 +1911,7 @@ function ModuleSelector({ onSelect }: { onSelect: (m: string) => void }) {
         <p className="text-sm text-muted-foreground mt-1.5 max-w-md">
           Sistema de gestión de mantenimiento técnico y trazabilidad clínica para equipamiento médico boliviano.
         </p>
-        <div className="flex items-center justify-center gap-4 mt-4 text-xs text-muted-foreground">
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 mt-4 text-xs text-muted-foreground">
           {["Cochabamba", "La Paz", "Santa Cruz", "Oruro", "Potosí", "Tarija", "Sucre"].map(c => (
             <span key={c} className="flex items-center gap-1"><MapPin size={10} />{c}</span>
           ))}
@@ -1645,10 +1949,8 @@ function ModuleSelector({ onSelect }: { onSelect: (m: string) => void }) {
 
       {/* Footer */}
       <div className="mt-10 text-center">
-        <p className="text-xs text-muted-foreground">
-          Representamos: Mindray · DrGem · Digiray · Codonics · Simad
-        </p>
-        <p className="text-xs text-muted-foreground mt-1">© 2026 Empresa · Cochabamba, Bolivia</p>
+        <p className="text-xs text-muted-foreground">Prototipo de demostración · clientes y equipos de ejemplo</p>
+        <p className="text-xs text-muted-foreground mt-1">© {ANIO} · Bolivia</p>
       </div>
     </div>
   );
