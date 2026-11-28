@@ -735,14 +735,14 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
 // ─── Screen 2a: Lista de equipos ─────────────────────────────────────────────
 
 const EQUIPOS = [
-  { id: "MND-2023-001", nombre: "Ecógrafo DC-70 Pro", marca: "Mindray", tipo: "Ultrasonido", cliente: "Hospital Central", ubicacion: "Imagen · Piso 2", estado: "operativo", prox: 0, garantia: "amarillo", ficha: true },
-  { id: "DRG-2024-007", nombre: "Rayos X G-50", marca: "DrGem", tipo: "Radiología", cliente: "Clínica del Valle", ubicacion: "Rayos X · PB", estado: "fuera", prox: 5, garantia: "rojo", ficha: false },
-  { id: "MNX-2024-012", nombre: "Monitor MX-700", marca: "Mindray", tipo: "Monitoreo", cliente: "Hospital Materno", ubicacion: "UTI · Cama 4", estado: "mantenimiento", prox: 8, garantia: "verde", ficha: false },
-  { id: "DIG-2023-003", nombre: "Mamógrafo Mammo", marca: "Digiray", tipo: "Radiología", cliente: "Clínica Norte", ubicacion: "Mamografía", estado: "operativo", prox: 12, garantia: "rojo", ficha: false },
-  { id: "COD-2025-002", nombre: "Impresora SL10", marca: "Codonics", tipo: "Imagen", cliente: "Hospital Central", ubicacion: "Imagen · Piso 2", estado: "operativo", prox: 20, garantia: "verde", ficha: false },
-  { id: "MND-2024-015", nombre: "Ultrasonido Z60", marca: "Mindray", tipo: "Ultrasonido", cliente: "Hospital Regional", ubicacion: "Consultorio 3", estado: "operativo", prox: 2, garantia: "verde", ficha: false },
-  { id: "DRG-2024-021", nombre: "Arco C C100", marca: "DrGem", tipo: "Radiología", cliente: "Clínica Sur", ubicacion: "Quirófano 1", estado: "operativo", prox: 26, garantia: "amarillo", ficha: false },
-  { id: "SMD-2024-004", nombre: "Monitor BIS", marca: "Simad", tipo: "Monitoreo", cliente: "C. M. Andino", ubicacion: "Quirófano 2", estado: "operativo", prox: 15, garantia: "verde", ficha: false },
+  { id: "MND-2023-001", foto: "/fotos/ecografo.jpg", nombre: "Ecógrafo DC-70 Pro", marca: "Mindray", tipo: "Ultrasonido", cliente: "Hospital Central", ubicacion: "Imagen · Piso 2", estado: "operativo", prox: 0, garantia: "amarillo", ficha: true },
+  { id: "DRG-2024-007", foto: "/fotos/rayosx.jpg", nombre: "Rayos X G-50", marca: "DrGem", tipo: "Radiología", cliente: "Clínica del Valle", ubicacion: "Rayos X · PB", estado: "fuera", prox: 5, garantia: "rojo", ficha: false },
+  { id: "MNX-2024-012", foto: "/fotos/monitor.jpg", nombre: "Monitor MX-700", marca: "Mindray", tipo: "Monitoreo", cliente: "Hospital Materno", ubicacion: "UTI · Cama 4", estado: "mantenimiento", prox: 8, garantia: "verde", ficha: false },
+  { id: "DIG-2023-003", foto: "/fotos/mamografo.jpg", nombre: "Mamógrafo Mammo", marca: "Digiray", tipo: "Radiología", cliente: "Clínica Norte", ubicacion: "Mamografía", estado: "operativo", prox: 12, garantia: "rojo", ficha: false },
+  { id: "COD-2025-002", foto: "/fotos/impresora.jpg", nombre: "Impresora SL10", marca: "Codonics", tipo: "Imagen", cliente: "Hospital Central", ubicacion: "Imagen · Piso 2", estado: "operativo", prox: 20, garantia: "verde", ficha: false },
+  { id: "MND-2024-015", foto: "/fotos/ultrasonido.jpg", nombre: "Ultrasonido Z60", marca: "Mindray", tipo: "Ultrasonido", cliente: "Hospital Regional", ubicacion: "Consultorio 3", estado: "operativo", prox: 2, garantia: "verde", ficha: false },
+  { id: "DRG-2024-021", foto: "/fotos/arcoc.jpg", nombre: "Arco C C100", marca: "DrGem", tipo: "Radiología", cliente: "Clínica Sur", ubicacion: "Quirófano 1", estado: "operativo", prox: 26, garantia: "amarillo", ficha: false },
+  { id: "SMD-2024-004", foto: "/fotos/bis.jpg", nombre: "Monitor BIS", marca: "Simad", tipo: "Monitoreo", cliente: "C. M. Andino", ubicacion: "Quirófano 2", estado: "operativo", prox: 15, garantia: "verde", ficha: false },
 ];
 const ESTADO_EQ: Record<string, { label: string; cls: string }> = {
   operativo: { label: "Operativo", cls: "bg-emerald-100 text-emerald-700" },
@@ -824,7 +824,7 @@ function EquiposListScreen({ onOpen }: { onOpen: () => void }) {
             <button key={e.id} onClick={() => abrir(e)}
               className={`text-left bg-card rounded-xl border overflow-hidden transition-all ${e.ficha ? "border-accent/60 shadow-md hover:shadow-lg hover:-translate-y-0.5" : "border-border hover:shadow-md"}`}>
               <div className="h-36 relative">
-                {e.ficha ? <EquipoIlustracion className="w-full h-full" /> : <IconoTipo tipo={e.tipo} />}
+                <img src={e.foto} alt={e.nombre} loading="lazy" className="w-full h-full object-cover" />
                 <span className={`absolute top-2 left-2 text-[10px] font-semibold px-2 py-0.5 rounded-full ${ESTADO_EQ[e.estado].cls}`}>{ESTADO_EQ[e.estado].label}</span>
                 <span className="absolute top-2 right-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-primary">{e.marca}</span>
               </div>
@@ -860,7 +860,7 @@ function EquiposListScreen({ onOpen }: { onOpen: () => void }) {
                   <tr key={e.id} onClick={() => abrir(e)} className={`border-t border-border cursor-pointer ${e.ficha ? "bg-accent/5 hover:bg-accent/10" : "hover:bg-muted/40"}`}>
                     <td className="px-4 py-2.5">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0">{e.ficha ? <EquipoIlustracion className="w-full h-full" /> : <IconoTipo tipo={e.tipo} />}</div>
+                        <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0"><img src={e.foto} alt={e.nombre} loading="lazy" className="w-full h-full object-cover" /></div>
                         <div><p className="font-medium text-foreground">{e.marca} {e.nombre}</p><p className="text-[11px] font-mono text-muted-foreground">{e.id}</p></div>
                       </div>
                     </td>
