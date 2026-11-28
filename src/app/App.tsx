@@ -732,6 +732,155 @@ function KardexScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
+// ─── Screen 2a: Lista de equipos ─────────────────────────────────────────────
+
+const EQUIPOS = [
+  { id: "MND-2023-001", nombre: "Ecógrafo DC-70 Pro", marca: "Mindray", tipo: "Ultrasonido", cliente: "Hospital Central", ubicacion: "Imagen · Piso 2", estado: "operativo", prox: 0, garantia: "amarillo", ficha: true },
+  { id: "DRG-2024-007", nombre: "Rayos X G-50", marca: "DrGem", tipo: "Radiología", cliente: "Clínica del Valle", ubicacion: "Rayos X · PB", estado: "fuera", prox: 5, garantia: "rojo", ficha: false },
+  { id: "MNX-2024-012", nombre: "Monitor MX-700", marca: "Mindray", tipo: "Monitoreo", cliente: "Hospital Materno", ubicacion: "UTI · Cama 4", estado: "mantenimiento", prox: 8, garantia: "verde", ficha: false },
+  { id: "DIG-2023-003", nombre: "Mamógrafo Mammo", marca: "Digiray", tipo: "Radiología", cliente: "Clínica Norte", ubicacion: "Mamografía", estado: "operativo", prox: 12, garantia: "rojo", ficha: false },
+  { id: "COD-2025-002", nombre: "Impresora SL10", marca: "Codonics", tipo: "Imagen", cliente: "Hospital Central", ubicacion: "Imagen · Piso 2", estado: "operativo", prox: 20, garantia: "verde", ficha: false },
+  { id: "MND-2024-015", nombre: "Ultrasonido Z60", marca: "Mindray", tipo: "Ultrasonido", cliente: "Hospital Regional", ubicacion: "Consultorio 3", estado: "operativo", prox: 2, garantia: "verde", ficha: false },
+  { id: "DRG-2024-021", nombre: "Arco C C100", marca: "DrGem", tipo: "Radiología", cliente: "Clínica Sur", ubicacion: "Quirófano 1", estado: "operativo", prox: 26, garantia: "amarillo", ficha: false },
+  { id: "SMD-2024-004", nombre: "Monitor BIS", marca: "Simad", tipo: "Monitoreo", cliente: "C. M. Andino", ubicacion: "Quirófano 2", estado: "operativo", prox: 15, garantia: "verde", ficha: false },
+];
+const ESTADO_EQ: Record<string, { label: string; cls: string }> = {
+  operativo: { label: "Operativo", cls: "bg-emerald-100 text-emerald-700" },
+  mantenimiento: { label: "En mantenimiento", cls: "bg-amber-100 text-amber-700" },
+  fuera: { label: "Fuera de servicio", cls: "bg-red-100 text-red-700" },
+};
+function IconoTipo({ tipo }: { tipo: string }) {
+  const I = tipo === "Monitoreo" ? Activity : tipo === "Radiología" ? Zap : tipo === "Imagen" ? FileText : Stethoscope;
+  return <div className="w-full h-full flex items-center justify-center bg-secondary"><I size={26} className="text-primary/60" /></div>;
+}
+
+function EquiposListScreen({ onOpen }: { onOpen: () => void }) {
+  const [vista, setVista] = useState<"tarjetas" | "lista">("tarjetas");
+  const [q, setQ] = useState("");
+  const [estado, setEstado] = useState("todos");
+  const [aviso, setAviso] = useState(false);
+  const lista = EQUIPOS.filter(e =>
+    (estado === "todos" || e.estado === estado) &&
+    `${e.nombre} ${e.marca} ${e.cliente} ${e.id}`.toLowerCase().includes(q.toLowerCase()));
+  const abrir = (e: typeof EQUIPOS[number]) => { if (e.ficha) onOpen(); else { setAviso(true); setTimeout(() => setAviso(false), 2500); } };
+  const prox = (n: number) => n === 0 ? "hoy" : `en ${n} días · ${fCorta(dias(n))}`;
+  const kpis = [
+    { label: "Equipos registrados", n: 247, cls: "text-foreground" },
+    { label: "Operativos", n: 237, cls: "text-emerald-600" },
+    { label: "En mantenimiento", n: 7, cls: "text-amber-600" },
+    { label: "Fuera de servicio", n: 3, cls: "text-red-600" },
+  ];
+  return (
+    <div className="p-4 sm:p-6 space-y-5 max-w-[1400px] mx-auto">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-xl font-bold text-foreground">Equipos</h1>
+          <p className="text-sm text-muted-foreground mt-0.5">Equipos instalados en clientes</p>
+        </div>
+        <button className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold text-white" style={{ background: "#1F3864" }}>
+          <Plus size={14} /> Registrar equipo
+        </button>
+      </div>
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        {kpis.map(k => (
+          <Card key={k.label} className="p-4">
+            <p className={`text-2xl font-bold ${k.cls}`}>{k.n}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">{k.label}</p>
+          </Card>
+        ))}
+      </div>
+
+      <Card className="p-3 flex items-center gap-2 flex-wrap">
+        <div className="relative flex-1 min-w-[180px]">
+          <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar por equipo, marca, cliente o serie..."
+            className="w-full bg-muted rounded-lg pl-8 pr-3 py-2 text-sm outline-none border border-transparent focus:border-accent/40" />
+        </div>
+        <select value={estado} onChange={e => setEstado(e.target.value)} className="text-xs border border-border rounded-lg px-3 py-2 bg-card text-foreground outline-none">
+          <option value="todos">Todos los estados</option>
+          <option value="operativo">Operativos</option>
+          <option value="mantenimiento">En mantenimiento</option>
+          <option value="fuera">Fuera de servicio</option>
+        </select>
+        <div className="flex rounded-lg border border-border overflow-hidden">
+          {(["tarjetas", "lista"] as const).map(v => (
+            <button key={v} onClick={() => setVista(v)} className={`px-3 py-2 text-xs font-medium flex items-center gap-1.5 ${vista === v ? "bg-primary text-white" : "bg-card text-muted-foreground hover:bg-muted"}`}>
+              {v === "tarjetas" ? <LayoutDashboard size={13} /> : <Menu size={13} />}{v === "tarjetas" ? "Tarjetas" : "Lista"}
+            </button>
+          ))}
+        </div>
+      </Card>
+
+      {aviso && (
+        <div className="p-3 rounded-lg bg-secondary text-sm text-primary flex items-center gap-2">
+          <AlertCircle size={15} /> En esta demostración solo el Ecógrafo DC-70 tiene su ficha completa.
+        </div>
+      )}
+
+      {vista === "tarjetas" ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          {lista.map(e => (
+            <button key={e.id} onClick={() => abrir(e)}
+              className={`text-left bg-card rounded-xl border overflow-hidden transition-all ${e.ficha ? "border-accent/60 shadow-md hover:shadow-lg hover:-translate-y-0.5" : "border-border hover:shadow-md"}`}>
+              <div className="h-36 relative">
+                {e.ficha ? <EquipoIlustracion className="w-full h-full" /> : <IconoTipo tipo={e.tipo} />}
+                <span className={`absolute top-2 left-2 text-[10px] font-semibold px-2 py-0.5 rounded-full ${ESTADO_EQ[e.estado].cls}`}>{ESTADO_EQ[e.estado].label}</span>
+                <span className="absolute top-2 right-2 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/90 text-primary">{e.marca}</span>
+              </div>
+              <div className="p-3.5">
+                <p className="font-semibold text-sm text-foreground leading-tight">{e.nombre}</p>
+                <p className="text-[11px] font-mono text-muted-foreground mt-0.5">{e.id}</p>
+                <div className="mt-2.5 space-y-1 text-xs text-muted-foreground">
+                  <p className="flex items-center gap-1.5"><Building2 size={12} />{e.cliente}</p>
+                  <p className="flex items-center gap-1.5"><MapPin size={12} />{e.ubicacion}</p>
+                  <p className="flex items-center gap-1.5"><Calendar size={12} />Preventivo {prox(e.prox)}</p>
+                </div>
+                <div className="mt-3 pt-3 border-t border-border flex items-center justify-between">
+                  <SemBadge estado={e.garantia} />
+                  {e.ficha && <span className="text-xs font-semibold text-accent flex items-center gap-1">Ver ficha <ChevronRight size={13} /></span>}
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      ) : (
+        <Card className="overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm min-w-[760px]">
+              <thead>
+                <tr className="text-left text-[11px] uppercase tracking-wide text-muted-foreground">
+                  <th className="px-4 py-2.5 font-semibold">Equipo</th><th className="px-4 py-2.5 font-semibold">Cliente</th>
+                  <th className="px-4 py-2.5 font-semibold">Estado</th><th className="px-4 py-2.5 font-semibold">Próximo preventivo</th>
+                  <th className="px-4 py-2.5 font-semibold">Garantía</th><th />
+                </tr>
+              </thead>
+              <tbody>
+                {lista.map(e => (
+                  <tr key={e.id} onClick={() => abrir(e)} className={`border-t border-border cursor-pointer ${e.ficha ? "bg-accent/5 hover:bg-accent/10" : "hover:bg-muted/40"}`}>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-lg overflow-hidden flex-shrink-0">{e.ficha ? <EquipoIlustracion className="w-full h-full" /> : <IconoTipo tipo={e.tipo} />}</div>
+                        <div><p className="font-medium text-foreground">{e.marca} {e.nombre}</p><p className="text-[11px] font-mono text-muted-foreground">{e.id}</p></div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-muted-foreground">{e.cliente}<p className="text-[11px]">{e.ubicacion}</p></td>
+                    <td className="px-4 py-2.5"><Chip className={ESTADO_EQ[e.estado].cls}>{ESTADO_EQ[e.estado].label}</Chip></td>
+                    <td className="px-4 py-2.5 text-muted-foreground">{prox(e.prox)}</td>
+                    <td className="px-4 py-2.5"><SemBadge estado={e.garantia} /></td>
+                    <td className="px-4 py-2.5 text-right">{e.ficha && <ChevronRight size={15} className="text-accent inline" />}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      )}
+      {lista.length === 0 && <p className="text-sm text-muted-foreground text-center py-8">Ningún equipo coincide con la búsqueda.</p>}
+    </div>
+  );
+}
+
 // ─── Screen 3: Preventivos Calendar ──────────────────────────────────────────
 
 const TIPO_EV: Record<string, string> = { [PREV]: "Preventivo", [CORR]: "Correctivo", [CALIB]: "Calibración", [VENC]: "Vencimiento" };
@@ -1298,7 +1447,7 @@ function AdminApp({ onChangeModule }: { onChangeModule: (m: string) => void }) {
         <main className="flex-1 overflow-y-auto scrollbar-thin">
           {screen === "dashboard"   && <DashboardScreen onNavigate={setScreen} />}
           {screen === "kardex"      && <KardexScreen onBack={() => setScreen("equipos")} />}
-          {screen === "equipos"     && <KardexScreen onBack={() => setScreen("dashboard")} />}
+          {screen === "equipos"     && <EquiposListScreen onOpen={() => setScreen("kardex")} />}
           {screen === "preventivos" && <PreventivosScreen />}
           {screen === "tickets"     && <TicketsScreen />}
           {screen === "garantias"   && <GarantiasScreen />}
